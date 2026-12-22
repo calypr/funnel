@@ -63,8 +63,8 @@ docker exec "$mountpoint" sh -ec '
 docker exec -e FUNNEL_MOUNTPOINT_TEST_DIR=/mnt \
   -e FUNNEL_MOUNTPOINT_TEST_ENDPOINT=http://minio:9000 "$mountpoint" \
   /tmp/storage.test -test.v \
-  -test.run '^(TestDownloadMountpoint|TestMountpoint|TestGenericS3Download|TestWriteDownloaded|TestWriteRootDownloaded|TestWriteRootFileAtomically)'
+  -test.run '^(TestDownloadMountpoint|TestMountedWriteMountpoint|TestMountpoint|TestGenericS3Download|TestWriteDownloaded|TestWriteRootDownloaded|TestWriteRootFileAtomically)'
 docker exec -e FUNNEL_MOUNTPOINT_TEST_DIR=/bound \
   -e FUNNEL_MOUNTPOINT_TEST_PREFIX=subpath/ \
   -e FUNNEL_MOUNTPOINT_TEST_ENDPOINT=http://minio:9000 "$mountpoint" \
-  /tmp/storage.test -test.v -test.run '^TestDownloadMountpoint$'
+  /tmp/storage.test -test.v -test.run '^(TestDownloadMountpoint|TestMountedWriteMountpoint)$'
