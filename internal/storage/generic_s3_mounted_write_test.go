@@ -65,9 +65,17 @@ func TestMountedWriteWaitsForRemoteExistenceAndSize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(root, "a b#%.txt"))
+	destination := filepath.Join(root, "a b#%.txt")
+	data, err := os.ReadFile(destination)
 	if err != nil || string(data) != "output" {
 		t.Fatalf("mounted bytes %q: %v", data, err)
+	}
+	info, err := os.Stat(destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("mounted output mode = %04o, want 0600", info.Mode().Perm())
 	}
 	if heads.Load() != 3 || obj.Size != 6 || obj.ETag != "remote-version" {
 		t.Fatalf("premature publication: %+v, HEAD requests %d", obj, heads.Load())

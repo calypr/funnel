@@ -14,19 +14,39 @@ import (
 )
 
 func writeRootDownloadedFilePlatform(ctx context.Context, parent *os.Root, name string, write func(*os.File) error) error {
-	dir, err := parent.Open(".")
+	dir, mountpoint, err := mountpointDestination(parent)
 	if err != nil {
-		return fmt.Errorf("pin destination directory: %w", err)
+		return err
 	}
 	defer dir.Close() //nolint:errcheck // The pinned destination directory has no pending writes when it is closed.
-	mountpoint, err := isMountpointDirectory(dir)
-	if err != nil {
-		return fmt.Errorf("identify destination filesystem: %w", err)
-	}
 	if !mountpoint {
 		return writeRootFileAtomically(ctx, parent, name, write)
 	}
 	return writeMountpointDownload(ctx, dir, name, write)
+}
+
+func writeRootFilePlatform(ctx context.Context, parent *os.Root, name string, mode os.FileMode, write func(*os.File) error) error {
+	dir, mountpoint, err := mountpointDestination(parent)
+	if err != nil {
+		return err
+	}
+	defer dir.Close() //nolint:errcheck // The pinned destination directory has no pending writes when it is closed.
+	if !mountpoint {
+		return writeRootFileAtomicallyWithMode(ctx, parent, name, mode, write)
+	}
+	return writeMountpointFile(ctx, dir, name, mode, write)
+}
+
+func mountpointDestination(parent *os.Root) (*os.File, bool, error) {
+	dir, err := parent.Open(".")
+	if err != nil {
+		return nil, false, fmt.Errorf("pin destination directory: %w", err)
+	}
+	mountpoint, err := isMountpointDirectory(dir)
+	if err != nil {
+		return nil, false, fmt.Errorf("identify destination filesystem: %w", errors.Join(err, dir.Close()))
+	}
+	return dir, mountpoint, nil
 }
 
 func isMountpointDirectory(dir *os.File) (bool, error) {
@@ -132,21 +152,36 @@ func writeMountpointDownload(ctx context.Context, parent *os.File, name string, 
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	return writeMountpointFile(ctx, parent, name, 0666, func(destination *os.File) error {
+		_, err := io.CopyN(destination, &downloadStageReader{ctx: ctx, file: stage}, info.Size())
+		return err
+	})
+}
 
+func writeMountpointFile(ctx context.Context, parent *os.File, name string, mode os.FileMode, write func(*os.File) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	fd, err := unix.Openat2(int(parent.Fd()), name, &unix.OpenHow{
 		Flags:   unix.O_WRONLY | unix.O_CREAT | unix.O_TRUNC | unix.O_CLOEXEC | unix.O_NOFOLLOW,
-		Mode:    0666,
+		Mode:    uint64(mode.Perm()),
 		Resolve: unix.RESOLVE_BENEATH | unix.RESOLVE_NO_SYMLINKS | unix.RESOLVE_NO_XDEV,
 	})
 	if err != nil {
 		return fmt.Errorf("open mounted destination: %w", err)
 	}
 	destination := os.NewFile(uintptr(fd), name)
-	_, copyErr := io.CopyN(destination, &downloadStageReader{ctx: ctx, file: stage}, info.Size())
-	syncErr := destination.Sync()
+	writeErr := write(destination)
+	if writeErr == nil {
+		writeErr = ctx.Err()
+	}
+	var syncErr error
+	if writeErr == nil {
+		syncErr = destination.Sync()
+	}
 	closeErr := destination.Close()
-	if err := errors.Join(copyErr, syncErr, closeErr, ctx.Err()); err != nil {
-		return fmt.Errorf("publish mounted download: %w", err)
+	if err := errors.Join(writeErr, syncErr, closeErr, ctx.Err()); err != nil {
+		return fmt.Errorf("publish mounted file: %w", err)
 	}
 	return nil
 }
