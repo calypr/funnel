@@ -20,7 +20,7 @@ func writeRootDownloadedFilePlatform(ctx context.Context, parent *os.Root, name 
 	}
 	defer dir.Close() //nolint:errcheck // The pinned destination directory has no pending writes when it is closed.
 	if !mountpoint {
-		return writeRootFileAtomically(ctx, parent, name, write)
+		return writeRootFileAtomically(ctx, parent, name, nil, write)
 	}
 	return writeMountpointDownload(ctx, dir, name, write)
 }
@@ -32,7 +32,7 @@ func writeRootFilePlatform(ctx context.Context, parent *os.Root, name string, mo
 	}
 	defer dir.Close() //nolint:errcheck // The pinned destination directory has no pending writes when it is closed.
 	if !mountpoint {
-		return writeRootFileAtomicallyWithMode(ctx, parent, name, mode, write)
+		return writeRootFileAtomically(ctx, parent, name, &mode, write)
 	}
 	return writeMountpointFile(ctx, dir, name, mode, write)
 }

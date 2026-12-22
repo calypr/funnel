@@ -24,7 +24,7 @@ func TestWriteRootFileAtomicallyHonorsUmask(t *testing.T) {
 			t.Fatal(err)
 		}
 		closeTestResource(t, root)
-		if err := writeRootFileAtomically(context.Background(), root, "created", func(file *os.File) error {
+		if err := writeRootFileAtomically(context.Background(), root, "created", nil, func(file *os.File) error {
 			_, err := io.WriteString(file, "new")
 			return err
 		}); err != nil {
