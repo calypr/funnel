@@ -27,13 +27,9 @@ PYTHON
   if [[ ! -f "$archive" ]]; then
     if ! docker image inspect "$image" 2>/dev/null | jq -e --arg architecture "$architecture" --arg recipe "$recipe" \
       '.[0] | .Architecture == $architecture and .Config.Labels["io.calypr.funnel.fixture-recipe"] == $recipe' >/dev/null; then
-      mkdir -p "$context/$fixture"
-      if [[ "$fixture" == dicom ]]; then
-        python3 "$recipe_dir/extract-source.py" "$context/$fixture"
-      fi
       docker build --platform "$FUNNEL_CI_BUILD_PLATFORM" \
         --file "$recipe_dir/Dockerfile" \
-        --label "io.calypr.funnel.fixture-recipe=$recipe" --tag "$image" "$context/$fixture"
+        --label "io.calypr.funnel.fixture-recipe=$recipe" --tag "$image" "$recipe_dir"
     fi
     docker image inspect "$image" | jq -e --arg architecture "$architecture" '.[0].Architecture == $architecture' >/dev/null
     docker save "$image" >"$context/image.tar"

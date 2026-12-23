@@ -93,13 +93,12 @@ bootstrap and storage setup run concurrently with compilation. The runner uses
 bounded parallel image pulls and runs the upstream
 `gen3_workflow and not wip` test selection. The fixture uses one replica of each
 required Gen3 service and omits the unused Elasticsearch pod. Java 21 and
-Nextflow 26.10.1 are checked before pytest. The original DICOM utility scripts
-and requirements are fetched from checksum-verified image layers and built for
-the selected platform. The canary fixture uses native Ubuntu 24.04. The Gen3
+Nextflow 26.10.1 are checked before pytest. The DICOM fixture builds for the
+selected platform using source files checked in from the checksum-verified
+upstream image layers. The canary fixture uses native Ubuntu 24.04. The Gen3
 AWS helper retains its upstream scripts with a native AWS CLI, checked during
-its build. Arborist is rebuilt for the selected platform from the exact source
-embedded in its pinned upstream image because its ARM manifest ships an x86
-server binary. Native helper and executor binaries are checked before use.
+its build. The pinned Arborist image supplies native binaries for amd64 and
+arm64. Native helper and executor binaries are checked before use.
 Service executables are checked before pytest. These images replace the two
 AMD64-only upstream test images without changing the workflow assertions. The
 fixture retains real authentication services, PostgreSQL, MinIO, and Mountpoint CSI. Two
