@@ -1,13 +1,2 @@
-FROM quay.io/cdis/arborist:master
-USER 0
-ARG TARGETARCH
-WORKDIR /go/src/github.com/uc-cdis/arborist
-RUN case "$TARGETARCH" in amd64|arm64) ;; *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; esac && \
-    GITCOMMIT=$(git -c safe.directory="$PWD" rev-parse HEAD) && \
-    GITVERSION=$(git -c safe.directory="$PWD" describe --always --tags) && \
-    git config --global --add safe.directory "$PWD" && \
-    CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" GOTOOLCHAIN=go1.26.4 GOSUMDB=sum.golang.org go build \
-      -ldflags="-X github.com/uc-cdis/arborist/arborist/version.GitCommit=$GITCOMMIT -X github.com/uc-cdis/arborist/arborist/version.GitVersion=$GITVERSION" \
-      -o bin/arborist . && \
-    setcap 'cap_net_bind_service=+ep' bin/arborist
-USER nobody
+# The upstream runtime ships native binaries and sets the port-binding capability.
+FROM quay.io/cdis/arborist:master@sha256:605aa498dc278b84a478a8ff25e02138cdcd06538ed65098bd80d732f880b40a
