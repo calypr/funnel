@@ -60,17 +60,22 @@ def main(test_root):
         workflow_test.write_text((test_root / "tests" / "test_gen3_workflow.py").read_text())
         original_workflow = workflow_test.read_text()
         configuration.configure(copy)
-        assert configuration.WORKER_LOGS_CONFIGURED in workflow_test.read_text()
-        assert workflow_test.read_text().replace(
+        configured_workflow = workflow_test.read_text()
+        assert configuration.WORKER_LOGS_CONFIGURED in configured_workflow
+        assert configuration.CURL_TIMEOUT_CONFIGURED in configured_workflow
+        assert configured_workflow.replace(
             configuration.WORKER_LOGS_CONFIGURED, configuration.WORKER_LOGS_ORIGINAL
         ).replace(
             'app=funnel-worker,task-id={task_id}', 'app=funnel-worker'
-        ).replace(configuration.STORAGE_CONFIGURED, configuration.STORAGE_ORIGINAL) == original_workflow
+        ).replace(
+            configuration.STORAGE_CONFIGURED, configuration.STORAGE_ORIGINAL
+        ).replace(configuration.CURL_TIMEOUT_CONFIGURED, configuration.CURL_TIMEOUT_ORIGINAL) == original_workflow
         configured = destination.read_text()
         configured_conftest = conftest.read_text()
         configuration.configure(copy)
         assert destination.read_text() == configured
         assert conftest.read_text() == configured_conftest
+        assert workflow_test.read_text() == configured_workflow
 
     before, after = method(original), method(configured)
     assert [ast.dump(node) for node in before.body] == [ast.dump(node) for node in after.body]

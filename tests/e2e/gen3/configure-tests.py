@@ -45,6 +45,9 @@ WORKER_LOGS_CONFIGURED = '''        from funnel_ci_fixture import worker_logs
         result = worker_logs(f"workflow-pods-{pytest.namespace}", task_id)
 '''
 
+CURL_TIMEOUT_ORIGINAL = '--connect-timeout 3s"'
+CURL_TIMEOUT_CONFIGURED = '--connect-timeout 3"'
+
 
 def replace_once(path: Path, original: str, configured: str) -> None:
     source = path.read_text()
@@ -60,6 +63,7 @@ def configure(test_root: Path) -> None:
     replace_once(test_root / "conftest.py", AUTH_ORIGINAL, AUTH_CONFIGURED)
     replace_once(test_root / "tests" / "test_gen3_workflow.py", STORAGE_ORIGINAL, STORAGE_CONFIGURED)
     replace_once(test_root / "tests" / "test_gen3_workflow.py", WORKER_LOGS_ORIGINAL, WORKER_LOGS_CONFIGURED)
+    replace_once(test_root / "tests" / "test_gen3_workflow.py", CURL_TIMEOUT_ORIGINAL, CURL_TIMEOUT_CONFIGURED)
     (test_root / "funnel_ci_fixture.py").write_text(
         Path(__file__).with_name("funnel_ci_fixture.py").read_text()
     )
