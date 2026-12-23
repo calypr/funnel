@@ -64,6 +64,7 @@ def main(test_root):
         configured_workflow = workflow_test.read_text()
         assert configuration.WORKER_LOGS_CONFIGURED in configured_workflow
         assert configuration.CURL_TIMEOUT_CONFIGURED in configured_workflow
+        assert configuration.COMMAND_NOT_FOUND_CONFIGURED in configured_workflow
         assert configured_workflow.replace(
             configuration.WORKER_LOGS_CONFIGURED, configuration.WORKER_LOGS_ORIGINAL
         ).replace(
@@ -74,6 +75,8 @@ def main(test_root):
             configuration.CURL_TIMEOUT_CONFIGURED, configuration.CURL_TIMEOUT_ORIGINAL
         ).replace(
             configuration.CURL_TIMEOUT_MESSAGE_CONFIGURED, configuration.CURL_TIMEOUT_MESSAGE_ORIGINAL
+        ).replace(
+            configuration.COMMAND_NOT_FOUND_CONFIGURED, configuration.COMMAND_NOT_FOUND_ORIGINAL
         ) == original_workflow
         configured = destination.read_text()
         configured_conftest = conftest.read_text()

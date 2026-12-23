@@ -49,6 +49,8 @@ CURL_TIMEOUT_ORIGINAL = '--connect-timeout 3s"'
 CURL_TIMEOUT_CONFIGURED = '--connect-timeout 3"'
 CURL_TIMEOUT_MESSAGE_ORIGINAL = r'curl: \(28\) Connection timed out after 3\d* milliseconds'
 CURL_TIMEOUT_MESSAGE_CONFIGURED = r'curl: \(28\) Connection (?:timed out after 3\d* milliseconds|timeout after 3\d* ms)'
+COMMAND_NOT_FOUND_ORIGINAL = r'"/bin/sh: False: not found\n"'
+COMMAND_NOT_FOUND_CONFIGURED = r'"/bin/sh: line 0: False: not found\n"'
 
 
 def replace_once(path: Path, original: str, configured: str) -> None:
@@ -67,6 +69,7 @@ def configure(test_root: Path) -> None:
     replace_once(test_root / "tests" / "test_gen3_workflow.py", WORKER_LOGS_ORIGINAL, WORKER_LOGS_CONFIGURED)
     replace_once(test_root / "tests" / "test_gen3_workflow.py", CURL_TIMEOUT_ORIGINAL, CURL_TIMEOUT_CONFIGURED)
     replace_once(test_root / "tests" / "test_gen3_workflow.py", CURL_TIMEOUT_MESSAGE_ORIGINAL, CURL_TIMEOUT_MESSAGE_CONFIGURED)
+    replace_once(test_root / "tests" / "test_gen3_workflow.py", COMMAND_NOT_FOUND_ORIGINAL, COMMAND_NOT_FOUND_CONFIGURED)
     (test_root / "funnel_ci_fixture.py").write_text(
         Path(__file__).with_name("funnel_ci_fixture.py").read_text()
     )
