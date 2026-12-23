@@ -4,6 +4,7 @@
 import ast
 import importlib.util
 import logging
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -69,13 +70,21 @@ def main(test_root):
             'app=funnel-worker,task-id={task_id}', 'app=funnel-worker'
         ).replace(
             configuration.STORAGE_CONFIGURED, configuration.STORAGE_ORIGINAL
-        ).replace(configuration.CURL_TIMEOUT_CONFIGURED, configuration.CURL_TIMEOUT_ORIGINAL) == original_workflow
+        ).replace(
+            configuration.CURL_TIMEOUT_CONFIGURED, configuration.CURL_TIMEOUT_ORIGINAL
+        ).replace(
+            configuration.CURL_TIMEOUT_MESSAGE_CONFIGURED, configuration.CURL_TIMEOUT_MESSAGE_ORIGINAL
+        ) == original_workflow
         configured = destination.read_text()
         configured_conftest = conftest.read_text()
         configuration.configure(copy)
         assert destination.read_text() == configured
         assert conftest.read_text() == configured_conftest
         assert workflow_test.read_text() == configured_workflow
+        timeout_message = configuration.CURL_TIMEOUT_MESSAGE_CONFIGURED
+        assert re.search(timeout_message, "curl: (28) Connection timed out after 3002 milliseconds")
+        assert re.search(timeout_message, "curl: (28) Connection timeout after 3004 ms")
+        assert not re.search(timeout_message, "curl: (7) Failed to connect")
 
     before, after = method(original), method(configured)
     assert [ast.dump(node) for node in before.body] == [ast.dump(node) for node in after.body]
