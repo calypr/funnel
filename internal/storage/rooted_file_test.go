@@ -22,7 +22,7 @@ func TestWriteRootFileAtomicallyKeepsDestinationOnCancellation(t *testing.T) {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	err = writeRootFileAtomically(ctx, root, "target", func(file *os.File) error {
+	err = writeRootFileAtomically(ctx, root, "target", nil, func(file *os.File) error {
 		info, err := file.Stat()
 		if err != nil {
 			return err
@@ -59,7 +59,7 @@ func TestWriteRootFileAtomicallyRejectsTrailingSeparator(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "target"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	err = writeRootFileAtomically(context.Background(), root, "target"+string(filepath.Separator), func(file *os.File) error {
+	err = writeRootFileAtomically(context.Background(), root, "target"+string(filepath.Separator), nil, func(file *os.File) error {
 		t.Error("invalid destination reached the writer")
 		return nil
 	})
@@ -90,7 +90,7 @@ func TestWriteRootFileAtomicallyKeepsDestinationOnRenameError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = writeRootFileAtomically(context.Background(), root, "target", func(file *os.File) error {
+	err = writeRootFileAtomically(context.Background(), root, "target", nil, func(file *os.File) error {
 		_, err := io.WriteString(file, "new")
 		return err
 	})
@@ -120,7 +120,7 @@ func assertNoStagedFiles(t *testing.T, dir string) {
 	}
 }
 
-func TestWriteRootFileAtomicallyWithModeUsesRequestedMode(t *testing.T) {
+func TestWriteRootFileAtomicallyUsesRequestedMode(t *testing.T) {
 	dir := t.TempDir()
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -128,7 +128,8 @@ func TestWriteRootFileAtomicallyWithModeUsesRequestedMode(t *testing.T) {
 	}
 	closeTestResource(t, root)
 
-	if err := writeRootFileAtomicallyWithMode(context.Background(), root, "target", 0600, func(file *os.File) error {
+	mode := os.FileMode(0600)
+	if err := writeRootFileAtomically(context.Background(), root, "target", &mode, func(file *os.File) error {
 		_, err := io.WriteString(file, "new")
 		return err
 	}); err != nil {

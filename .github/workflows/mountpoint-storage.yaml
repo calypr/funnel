@@ -36,5 +36,5 @@ jobs:
           go-version-file: go.mod
       - name: Enable FUSE
         run: sudo modprobe fuse
-      - name: Test downloads against Mountpoint and MinIO
+      - name: Test downloads and mounted outputs against Mountpoint and MinIO
         run: tests/integration/storage/mountpoint-download.sh

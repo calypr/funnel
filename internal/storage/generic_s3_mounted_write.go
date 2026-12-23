@@ -164,7 +164,13 @@ func (s3 *GenericS3) publishMountedFile(ctx context.Context, root *os.Root, dest
 	if err := root.MkdirAll(filepath.Dir(destination), 0755); err != nil {
 		return nil, err
 	}
-	existing, err := root.Lstat(destination)
+	parent, err := root.OpenRoot(filepath.Dir(destination))
+	if err != nil {
+		return nil, err
+	}
+	defer parent.Close() //nolint:errcheck // The pinned output directory has no pending writes when it is closed.
+	name := filepath.Base(destination)
+	existing, err := parent.Lstat(name)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
@@ -174,10 +180,12 @@ func (s3 *GenericS3) publishMountedFile(ctx context.Context, root *os.Root, dest
 	if existing != nil && existing.Mode().IsRegular() && os.SameFile(info, existing) {
 		return s3.waitForMountedOutput(ctx, raw, info.Size())
 	}
-	var copied int64
-	err = writeRootFileAtomicallyWithMode(ctx, root, destination, 0600, func(target *os.File) error {
-		var copyErr error
-		copied, copyErr = io.Copy(target, inputReader{ctx: ctx, source: source})
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	mode := os.FileMode(0600)
+	err = writeRootFilePlatform(ctx, parent, name, mode, func(target *os.File) error {
+		copied, copyErr := io.Copy(target, inputReader{ctx: ctx, source: source})
 		if copyErr != nil {
 			return copyErr
 		}

@@ -192,3 +192,56 @@ func TestDownloadMountpoint(t *testing.T) {
 		}
 	})
 }
+
+func TestMountedWriteMountpoint(t *testing.T) {
+	root := os.Getenv("FUNNEL_MOUNTPOINT_TEST_DIR")
+	if root == "" {
+		t.Skip("run tests/integration/storage/mountpoint-download.sh with a disposable Mountpoint mount and S3 endpoint")
+	}
+	endpoint := os.Getenv("FUNNEL_MOUNTPOINT_TEST_ENDPOINT")
+	prefix := os.Getenv("FUNNEL_MOUNTPOINT_TEST_PREFIX")
+	conf := mountedConfig(endpoint, "mounted")
+	conf.GenericS3[0].MountedRead = nil
+	conf.GenericS3[0].Key = "funnel-test"
+	conf.GenericS3[0].Secret = "funnel-test-secret"
+	mux, err := NewWorkerMux(conf, nil, S3WriteMount{
+		Endpoint: endpoint, Bucket: "mounted", Prefix: prefix, Root: root, Timeout: 15 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend, err := mux.mountedS3Backend(endpoint, "mounted")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := time.Now().Format("150405.000000000") + "/nested/output.txt"
+	url := "s3://mounted/" + prefix + key
+	local := t.TempDir()
+	source := filepath.Join(local, "output.txt")
+	t.Setenv("TMPDIR", filepath.Join(local, "unavailable"))
+	ctx := context.Background()
+	for _, body := range []string{"first mounted output", "shorter", ""} {
+		if err := os.WriteFile(source, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		result, err := mux.Put(ctx, url, source)
+		if err != nil {
+			t.Fatalf("publish %d bytes: %v", len(body), err)
+		}
+		if result.Size != int64(len(body)) {
+			t.Fatalf("published size = %d, want %d", result.Size, len(body))
+		}
+		object, err := backend.client(ctx, "mounted").GetObject(ctx, &awss3.GetObjectInput{
+			Bucket: aws.String("mounted"),
+			Key:    aws.String(prefix + key),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		persisted, readErr := io.ReadAll(object.Body)
+		closeErr := object.Body.Close()
+		if readErr != nil || closeErr != nil || string(persisted) != body {
+			t.Fatalf("S3 content = %q, want %q, read error %v, close error %v", persisted, body, readErr, closeErr)
+		}
+	}
+}

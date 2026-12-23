@@ -10,15 +10,7 @@ import (
 	"path/filepath"
 )
 
-func writeRootFileAtomically(ctx context.Context, root *os.Root, destination string, write func(*os.File) error) error {
-	return writeRootFileAtomicallyConfigured(ctx, root, destination, nil, write)
-}
-
-func writeRootFileAtomicallyWithMode(ctx context.Context, root *os.Root, destination string, mode os.FileMode, write func(*os.File) error) error {
-	return writeRootFileAtomicallyConfigured(ctx, root, destination, &mode, write)
-}
-
-func writeRootFileAtomicallyConfigured(ctx context.Context, root *os.Root, destination string, mode *os.FileMode, write func(*os.File) error) (retErr error) {
+func writeRootFileAtomically(ctx context.Context, root *os.Root, destination string, mode *os.FileMode, write func(*os.File) error) (retErr error) {
 	if destination == "" || os.IsPathSeparator(destination[len(destination)-1]) || filepath.IsAbs(destination) || !filepath.IsLocal(destination) {
 		return fmt.Errorf("invalid root-relative destination %q", destination)
 	}
